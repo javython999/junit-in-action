@@ -307,13 +307,113 @@ public class AssertThrows {
 ```
 
 ## 2.5 가정문
+```java
+public class AssumptionsTest {
+    private static String EXPECTED_JAVA_VERSION = "21";
+    private static TestEnvironment environment = new TestEnvironment(
+            new JavaSpecification(System.getProperty("java.vm.specification.version")),
+            new OperationSystem(System.getProperty("os.name"), System.getProperty("os.arch"))
+    );
 
+    private SUT systemUnderTest = new SUT();
 
+    /**
+     * OS 환경이 Windows라는 가정을 만족하지 않을 경우 테스트가 실행되지 않는다.
+     */
+    @BeforeEach
+    void setUp() {
+        assumeTrue(environment.isWindows());
+    }
+
+    /**
+     * Java 버전이 예상한 버전과 일치하는 경우 테스트가 실행된다.
+     */
+    @Test
+    void noJobToRun() {
+        assumingThat(
+                () -> environment.getJavaVersion().equals(EXPECTED_JAVA_VERSION),
+                () -> assertFalse(systemUnderTest.hasJobToRun())
+        );
+    }
+
+    /**
+     * 아키텍처가 amd64인 경우 테스트가 실행된다.
+     */
+    @Test
+    void jobToRun() {
+        assumeTrue(environment.isAmd64Architecture());
+        systemUnderTest.run(new Job());
+
+        assertTrue(systemUnderTest.hasJobToRun());
+    }
+}
+```
 
 ## 2.6 JUnit 5의 의존성 주입
+JUnit 5부터는 생성자와 메서드에서 파라미터를 가질 수 있도록 허용하지만, 의존성 주입으로 해결해야 한다.
+JUnit 5에는 세 개의 리졸버가 기본으로 내장되어있다.
+
 ### 2.6.1 TestInfoParameterResolver
+`TestInfoParameterResolver`를 사용하면 테스트 클래스 생성자나 테스트 메서드에서 `TestInfo` 객체를 파라미터로 사용할 수 있다.
+`TestInfo`는 현재 실행중인 테스트 컨테이너에 관한 저보를 제공하기 위해 사용한다.
+
+```java
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+public class TestInfoTest {
+    
+    TestInfoTest(TestInfo testInfo) {
+        assertEquals("TestInfoTest", testInfo.getDisplayName());
+    }
+
+    @BeforeEach
+    void setUp(TestInfo testInfo) {
+        String displayName = testInfo.getDisplayName();
+        assertTrue(displayName.equals("display name of the method") || displayName.equals("getNameOfTheMethod(TestInfo)"));
+    }
+
+    @Test
+    void getNameOfTheMethod(TestInfo testInfo) {
+        assertEquals("getNameOfTheMethod(TestInfo)", testInfo.getDisplayName());
+    }
+
+    @Test
+    @DisplayName("display name of the method")
+    void getNameOfTheMethodWithDisplayNameAnnotation(TestInfo testInfo) {
+        assertEquals("display name of the method", testInfo.getDisplayName());
+    }
+}
+
+```
+
 ### 2.6.2 TestReporterParameterResolver
+`TestReporterParameterResolver`를 사용하면 테스트 클래스 생성자나 테스트 메서드에서 `TestReporter` 객체를 파라미터로 사용할 수 있다. `TestReporter` 객체는 현재 실행되는 테스트에 추가적인 정보를 제공할 때 사용한다.
+
+```java
+public class TestReporterTest {
+    @Test
+    void reportSingleValue(TestReporter testReporter) {
+        testReporter.publishEntry("single value");
+    }
+
+    @Test
+    void reportKeyValuePair(TestReporter testReporter) {
+        testReporter.publishEntry("key", "value");
+    }
+
+    @Test
+    void reportMultipleValues(TestReporter testReporter) {
+        HashMap<String, String> values = new HashMap<>();
+        values.put("user", "john");
+        values.put("password", "secret");
+        testReporter.publishEntry(values);
+    }
+}
+```
+
 ### 2.6.3 RepetitionInfoParameterResolver
+`RepetitionInfoParameterResolver`는 `@RepeatedTest`, `@BeforeEach`, `@AfterEach` 애노테이션이 달린 메서드의 파라미터가 `RepeatitionInfo` 타입일 때 `RepetitionInfo` 인스턴스를 리졸브하는 역할을 한다.
+`RepeatitionInfo`는 `@RepeatedTest` 애노테이션이 달린 테스트에 대한 현재 반복 인덱스와 총 반복 횟수에 대한 정보를 가지고 있다.
+
 ## 2.7 반복 테스트
 ## 2.8 파라미터를 사용한 테스트
 ## 2.9 동적 테스트
