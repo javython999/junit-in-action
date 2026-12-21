@@ -1,12 +1,315 @@
 [1부 JUnit](../CHAPTER1.md)
 # 2장 JUnit 핵심 살펴보기
 ## 2.1 핵심 애노테이션
+```java
+class CalculatorTest {
+    @Test
+    void add() {
+        Calculator calculator = new Calculator();
+        double result = calculator.add(10, 50);
+        assertThat(result).isEqualTo(60);
+    }
+}
+```
+* 테스트 클래스: 클래스, 정적 멤버 클래스, 하나 이상의 테스트 메서드를 포함하는 `@Nested` 애노테이션이 붙은 내부 클래스를 말한다.
+    * 테스트 클래스는 추상 클래스일 수 없으며 단일한 생성자를 가지고 있어야 한다.
+    * 생성자는 파라미터가 아예 없거나 런타임에 의존성 주입으로 동적으로 리졸브 할 수 있는 파라미터만 사용할 수 있다.
+* 테스트 메서드: `@Test`, `@RepeatedTest`, `@ParameterizedTest`, `@TestFactory`, `@TestTemplate` 애노테이션이 붙은 메서드
+    * 테스트 메서드는 추상 메서드일 수 없으며 반환 값을 가질 수 없다.
+* 생애 주기 메서드(life cycle method): `@BeforeEach`, `@AfterEach`, `@BeforeAll`, `@AfterAll` 애노테이션이 붙은 메서드.
+
+JUnit은 테스트 메서드의 격리성을 보장하고 테스트 코드에서 의도치 않은 부수 효과를 방지하기 위해, `@Test` 메서드를 호출 하기 전에 테스트 클래스 인스턴스를 매번 새로 만든다.
+테스트 클래스에 `@TestInstance(Lifecycle.PER_CLASS)` 애노테이션을 추가하면 JUnit 5는 동일한 테스트 인스턴스를 가지고 클래스에 있는 모든 테스트 메서드를 실행한다.
+
+```java
+public class SUTTest {
+    private static ResourceForAllTests resourceForAllTests;
+    private SUT systemUnderTest;
+
+    /**
+     * `@BeforeAll` 애노테이션이 붙은 메서드는 전체 테스트가 실행되기 전에 한 번 실행된다.
+     * `@BeforeAll` 애노테이션이 붙은 메서드는 테스트 클래스에 `@TestInstance(Lifecycle.PER_CLASS)` 없다면 정적(static)으로 선언해야 한다.
+     */
+    @BeforeAll
+    static void setUpClass() {
+        resourceForAllTests = new ResourceForAllTests("테스트를 위한 리소스");
+    }
+
+    /**
+     * `@AfterAll` 애노테이션이 붙은 메서드는 전체 테스트가 실행된 후에 한 번 실행된다.
+     * `@AfterAll` 애노테이션이 붙은 메서드는 테스트 클래스에 `@TestInstance(Lifecycle.PER_CLASS)` 없다면 정적(static)으로 선언해야 한다.
+     */
+    @AfterAll
+    static void tearDownClass() {
+        resourceForAllTests.close();
+    }
+
+    /**
+     * `@BeforeEach` 애노테이션이 붙은 메서드는 각 테스트가 실행되기 전에 실행된다.
+     */
+    @BeforeEach
+    void setUp() {
+        systemUnderTest = new SUT("테스트 대상 시스템");
+    }
+
+    /**
+     * `@AfterEach` 애노테이션이 붙은 메서드는 각 테스트가 실행된 후에 실행된다.
+     */
+    @AfterEach
+    void tearDown() {
+        systemUnderTest.close();
+    }
+
+    
+    @Test
+    void canReceiveRegularWork() {
+        assertThat(systemUnderTest.canReceiveRegularWork()).isTrue();
+    }
+
+    @Test // 5
+    void additionalWork() {
+        assertThat(systemUnderTest.canReceiveAdditionalWork()).isFalse();
+    }
+}
+```
+
 ### 2.1.1. @DisplayName
+```java
+/**
+ * `@DisplayName` 애노테이션은 테스트 클래스, 테스트 메서드에 사용할 수 있다.
+ * 테스트 목적을 알려 줄 수 있는 완전한 문장 수준으로 적는 것이 일반적이다.
+ */
+@DisplayName("Test class showing the @DisplayName annotation.")
+public class DisplayNameTest {
+    private Talk talk = new Talk();
+
+    @Test
+    @DisplayName("says hello.")
+    void hello() {
+        assertThat(talk.hello()).isEqualTo("Hello");
+    }
+
+    @Test
+    @DisplayName("@DisplayName은 이모지도 사용 가능하다. 😊")
+    void talk() {
+        assertThat(talk.talk()).isEqualTo("Talk");
+    }
+}
+```
+
+
 ### 2.1.2. @Disabled
+```java
+
+/**
+ * `@Disabled` 애노테이션은 테스트 클래스나 테스트 메서드에서 사용할 수 있다.
+ * @Disabled를 붙인 테스트 클래스나 테스트 메서드는 비활성화되므로 테스트가 실행되지 않는다.
+ */
+@Disabled("기능 개발 중")
+public class DisabledTest {
+    private SUT systemUnderTest = new SUT("target system");
+
+    @Test
+    @Disabled
+    void regularWork() {
+        assertThat(systemUnderTest.canReceiveRegularWork()).isTrue();
+    }
+
+    @Test
+    @Disabled("기능 개발 중")
+    void additionalWork() {
+        assertThat(systemUnderTest.canReceiveAdditionalWork()).isFalse();
+    }
+}
+```
+
 ## 2.2 중첩 테스트
+```java
+public class NestedTestsTest {
+    private static final String FIRST_NAME = "John";
+    private static final String LAST_NAME = "Doe";
+    
+    /**
+     * NestedTestsTest와 BuilderTest는 중첩 테스트로 결합되어있다.
+     */
+    @Nested
+    class BuilderTest {
+        private String MIDDLE_NAME = "Michael";
+
+        @Test
+        void customBuilder() {
+            LocalDate becomeCustomer = LocalDate.of(2026, 1, 1);
+
+            Customer customer = Customer.builder(Gender.MALE, FIRST_NAME, LAST_NAME)
+                    .middleName(MIDDLE_NAME)
+                    .becomeCustomer(becomeCustomer).build();
+
+            assertAll(() -> {
+                assertThat(customer.getGender()).isEqualTo(Gender.MALE);
+                assertThat(customer.getFirstName()).isEqualTo(FIRST_NAME);
+                assertThat(customer.getMiddleName()).isEqualTo(MIDDLE_NAME);
+                assertThat(customer.getLastName()).isEqualTo(LAST_NAME);
+                assertThat(customer.getBecomeCustomer()).isEqualTo(becomeCustomer);
+            });
+        }
+    }
+}
+```
+
 ## 2.3 태그를 사용한 테스트
+```java
+@Tag("individual")
+public class CustomerTest {
+    private String CUSTOMER_NAME = "John Doe";
+
+    @Test
+    void customer() {
+        Customer customer = new Customer(CUSTOMER_NAME);
+        Assertions.assertThat(customer.getName()).isEqualTo(CUSTOMER_NAME);
+    }
+}
+
+```
+```java
+@Tag("repository")
+public class CustomerRepositoryTest {
+    private String CUSTOMER_NAME = "John Doe";
+    private CustomerRepository customerRepository = new CustomerRepository();
+
+    @Test
+    void nonExistence() {
+        boolean exists = customerRepository.contains(CUSTOMER_NAME);
+        assertThat(exists).isFalse();
+    }
+
+    @Test
+    void persistence() {
+        customerRepository.persist(new Customer(CUSTOMER_NAME));
+        boolean exists = customerRepository.contains(CUSTOMER_NAME);
+        assertThat(exists).isTrue();
+    }
+}
+```
+```xml
+<plugin>
+    <artifactId>junit-platform-surefire-plugin</artifactId>
+    <version>2.22.2</version>
+    <groups>individual</groups>
+    <excludedGroups>repository</excludedGroups>
+</plugin>
+```
+```gradle
+test {
+    useJUnitPlatform {
+        includeTags 'individual'
+        excludeTags 'repository'
+    }
+}
+```
+
 ## 2.4 단언문
+```java
+public class AssertAllTest {
+    @Test
+    @DisplayName("기본적으로 테스트 대상 시스템은 검증하지 않는다.")
+    void testSystemNotverified() {
+        SUT systemUnderTest = new SUT("target system");
+
+        assertAll("테스트 대상 시스템을 검증하지 않았는지 확인",
+                () -> assertThat(systemUnderTest.getSystemName()).isEqualTo("target system"),
+                () -> assertThat(systemUnderTest.isVerified()).isFalse()
+        );
+
+    }
+
+    @Test
+    @DisplayName("테스트 대상 시스템을 검증한다.")
+    void testSystemUnderVerification1() {
+        SUT systemUnderTest = new SUT("target system");
+        systemUnderTest.verify();
+
+        assertAll("테스트 대상 시스템을 검증했는지 확인",
+                () -> assertThat(systemUnderTest.getSystemName()).isEqualTo("target system"),
+                () -> assertThat(systemUnderTest.isVerified()).isTrue()
+        );
+    }
+
+    @Test
+    @DisplayName("테스트 대상 시스템을 검증한다.")
+    void testSystemUnderVerification2() {
+        SUT systemUnderTest = new SUT("target system");
+        systemUnderTest.verify();
+
+        assertTrue(systemUnderTest.isVerified(), "테스트 대상 시스템을 검증했는지 확인");
+    }
+
+    @Test
+    @DisplayName("테스트 대상 시스템을 검증하지 않았다")
+    void testSystemNotUnderVerification3() {
+        SUT systemUnderTest = new SUT("테스트 대상 시스템");
+
+        assertFalse(systemUnderTest.isVerified(), "테스트 대상 시스템을 검증하지 않았는지 확인");
+    }
+
+    @Test
+    @DisplayName("테스트 대상 시스템은 현재 작업이 없다")
+    void testNoJob() {
+        SUT systemUnderTest = new SUT("테스트 대상 시스템");
+
+        assertNull(systemUnderTest.getCurrentJob(), "테스트 대상 시스템은 현재 작업이 없는지 확인");
+    }
+    
+}
+```
+* assertTrue: 조건이 참인지 검증한다.
+* assertFalse: 조건이 거짓인지 검증한다.
+* assertNull: 객체가 존재하는지 검증한다.
+
+```java
+public class AssertTimeoutTest {
+    private SUT systemUnderTest = new SUT("테스트 대상 시스템");
+
+    @Test
+    @DisplayName("작업을 마칠 때까지 기다리는 assertTimeout 메서드")
+    void timeout() {
+        systemUnderTest.addJob(new Job("1"));
+        assertTimeout(Duration.ofMillis(500), () -> systemUnderTest.run(200));
+    }
+
+    @Test
+    @DisplayName("시간이 지나면 작업을 중지시키는 assertTimeoutPreemptively 메서드")
+    void testTimeoutPreemptively() {
+        systemUnderTest.addJob(new Job("Job 1"));
+        assertTimeoutPreemptively(Duration.ofMillis(500), () -> systemUnderTest.run(200));
+    }
+}
+```
+* assertTimeout: executable 객체가 작업을 마칠 때까지 기다린다.
+* assertTimeoutPreemptively: 시간이 지나면 executable 객체를 중지시킨다.
+
+```java
+public class AssertThrows {
+    private SUT systemUnderTest = new SUT("테스트 대상 시스템");
+
+    @Test
+    @DisplayName("예외가 발생하는지 검증한다.")
+    void expectedException() {
+        assertThatThrownBy(() -> systemUnderTest.run()).isInstanceOf(NoJobException.class);
+    }
+
+    @Test
+    @DisplayName("예외가 발생하고 예외에 대한 참조가 유지되는지 검증한다.")
+    void catchException() {
+        Throwable thrown = catchThrowable(() -> systemUnderTest.run());
+        assertThat(thrown.getMessage()).isEqualTo("실행할 작업이 없습니다!");
+    }
+}
+```
+
 ## 2.5 가정문
+
+
+
 ## 2.6 JUnit 5의 의존성 주입
 ### 2.6.1 TestInfoParameterResolver
 ### 2.6.2 TestReporterParameterResolver
