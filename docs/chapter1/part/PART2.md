@@ -415,7 +415,34 @@ public class TestReporterTest {
 `RepeatitionInfo`는 `@RepeatedTest` 애노테이션이 달린 테스트에 대한 현재 반복 인덱스와 총 반복 횟수에 대한 정보를 가지고 있다.
 
 ## 2.7 반복 테스트
+```java
+public class RepeatedTestsTest {
+    private static Set<Integer> integerSet = new HashSet<>();
+    private static List<Integer> integerList = new ArrayList<>();
+
+    @RepeatedTest(value = 5, name = "{displayName} {currentRepetition}/{totalRepetitions}")
+    @DisplayName("test add operation")
+    void addNumber() {
+        Calculator calculator = new Calculator();
+        assertEquals(2, calculator.add(1, 1), "1 + 1 should equal 2");
+    }
+
+    @RepeatedTest(value = 5, name = "the list contains {currentRepetition} elements(s), the set cointains 1 element")
+    void addingToCollection(TestReporter testReporter, RepetitionInfo repetitionInfo) {
+        integerSet.add(1);
+        integerList.add(repetitionInfo.getCurrentRepetition());
+
+        testReporter.publishEntry("Repetition number", String.valueOf(repetitionInfo.getCurrentRepetition()));
+
+        assertEquals(1, integerSet.size());
+        assertEquals(repetitionInfo.getCurrentRepetition(), integerList.size());
+    }
+}
+```
+
 ## 2.8 파라미터를 사용한 테스트
+
+
 ## 2.9 동적 테스트
 ## 2.10 Hamcrest 매처 사용하기
 ## 정리
