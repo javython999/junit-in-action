@@ -612,4 +612,99 @@ public class DynamicTestsTest {
 ```
 
 ## 2.10 Hamcrest 매처 사용하기
+```java
+public class HamcrestListTest {
+    private List<String> values;
+
+    @BeforeEach
+    void setUp() {
+        values = new ArrayList<>();
+        values.add("John");
+        values.add("Michael");
+        values.add("Edwin");
+    }
+
+    @Test
+    @DisplayName("Hamcrest를 사용하지 않아 실패 정보를 자세히 표현하지 못하는 테스트")
+    void ListWithoutHamcrest() {
+        assertEquals(3, values.size());
+        assertTrue(values.contains("Oliver") || values.contains("Jack") || values.contains("Harry"));
+    }
+
+    @Test
+    @DisplayName("Hamcrest를 사용해서 자세한 실패 정보를 나타내는 테스트")
+    void ListWithHamcrest() {
+        assertThat(values, hasSize(3));
+        assertThat(values, hasItem(anyOf(equalTo("Oliver"), equalTo("Jack"), equalTo("Harry"))));
+        assertThat("리스트의 순서에 맞게 객체를 포함하고 있는지 검증", values, contains("Oliver", "Jack", "Harry"));
+        assertThat("리스트의 순서에 상관없이 객체를 포함하고 있는지 검증", values, containsInAnyOrder("Jack", "Harry", "Oliver"));
+    }
+}
+```
+* ListWithoutHamcrest
+```
+Expected :true
+Actual   :false
+<Click to see difference>
+
+org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:190)
+	at com.errday.junit.chapter1.part2.hamcrest.HamcrestListTest.ListWithoutHamcrest(HamcrestListTest.java:30)
+
+```
+* ListWithHamcrest - 실패 정보를 자세히 확인할 수 있다.
+```
+Expected: a collection containing ("Oliver" or "Jack" or "Harry")
+     but: mismatches were: [was "John", was "Michael", was "Edwin"]
+java.lang.AssertionError: 
+Expected: a collection containing ("Oliver" or "Jack" or "Harry")
+     but: mismatches were: [was "John", was "Michael", was "Edwin"]
+	at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)
+	at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:6)
+	at com.errday.junit.chapter1.part2.hamcrest.HamcrestListTest.ListWithHamcrest(HamcrestListTest.java:37)
+
+```
+
+* 읽기 쉬운 검증 코드 + 실패 원인이 바로 보이는 메시지
+```java
+public class HamcrestMatchersTest {
+    private static String FIRST_NAME = "John";
+    private static String LAST_NAME = "Smith";
+    private static Customer CUSTOMER = new Customer(FIRST_NAME, LAST_NAME);
+
+    @Test
+    @DisplayName("Hamcrest is, anyOf, allOf 매처를 사용한 테스트")
+    void hamcrestIs() {
+        int price1 = 1;
+        int price2 = 1;
+        int price3 = 2;
+
+        assertThat(1, is(price1));
+        assertThat(1, anyOf(is(price1), is(price3)));
+        assertThat(2, allOf(is(price1), is(price3)));
+    }
+
+    @Test
+    @DisplayName("nullValue 매처를 사용한 테스트")
+    void testNull() {
+        assertThat(null, nullValue());
+    }
+
+    @Test
+    @DisplayName("notNullValue 매처를 사용한 테스트")
+    void testNotNull() {
+        assertThat(CUSTOMER, notNullValue());
+    }
+
+    @Test
+    @DisplayName("hasProperty 매처를 사용한 테스트")
+    void testHasProperty() {
+        assertThat(CUSTOMER, allOf(
+                hasProperty("firstName"),
+                hasProperty("lastName")
+        ));
+    }
+}
+```
+
 ## 정리
