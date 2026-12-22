@@ -415,6 +415,12 @@ public class TestReporterTest {
 `RepeatitionInfo`는 `@RepeatedTest` 애노테이션이 달린 테스트에 대한 현재 반복 인덱스와 총 반복 횟수에 대한 정보를 가지고 있다.
 
 ## 2.7 반복 테스트
+`@RepeatedTest` 애노테이션을 사용하여 반복 횟수를 지정한 후 해당 횟수만큼 테스트를 반복할 수 있다.
+현재 `@RepeatedTest` 애노테이션이 지원하는 플레이스 홀더는 다음과 같다.
+* `{displayName}`: `@ReapeatedTest` 애노테이션이 붙은 메서드의 디스플레이 네임
+* `{currentRepetition}`: 현재 반복 인덱스
+* `{totalRepetitions}`: 총 반복 횟수
+
 ```java
 public class RepeatedTestsTest {
     private static Set<Integer> integerSet = new HashSet<>();
@@ -441,8 +447,112 @@ public class RepeatedTestsTest {
 ```
 
 ## 2.8 파라미터를 사용한 테스트
+하나의 테스트를 다양한 파라미터를 가지고 여러 번 실행하게 해주는 기능이다.
 
+```java
+public class ParameterizedWithValueSourceTest {
+    private WordCounter wordCounter = new WordCounter();
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Check three parameters", "JUnit in action"})
+    void wordInSentence(String sentence) {
+        assertEquals(3, wordCounter.countWords(sentence));
+    }
+}
+```
+* `@ValueSource` 애노테이션을 사용하면 문자열 배열을 입력 값으로 지정할 수 있다.
+
+```java
+public class ParameterizedWithEnumSourceTest {
+    private WordCounter wordCounter = new WordCounter();
+
+    /**
+     * `@ParameterizedTest`를 파라미터를 사용한 테스트임을 명시
+     * `@EnumSource`의 대상을 Sentences enum 클래스로 지정
+     */
+    @ParameterizedTest
+    @EnumSource(Sentences.class)
+    void wordsInSentence(Sentences sentences) {
+        assertEquals(3, wordCounter.countWords(sentences.value()));
+    }
+
+    /**
+     * `@ParameterizedTest`를 파라미터를 사용한 테스트임을 명시
+     * `@EnumSource`의 대상을 Sentences enum 클래스로 지정 및 인스턴스를 JUNIT_IN_ACTION, THREE_PARAMETERS로 한정
+     */
+    @ParameterizedTest
+    @EnumSource(value = Sentences.class, names = {"JUNIT_IN_ACTION", "THREE_PARAMETERS"})
+    void selectedWordsInSentence(Sentences sentences) {
+        assertEquals(3, wordCounter.countWords(sentences.value()));
+    }
+
+    /**
+     * `@ParameterizedTest`를 파라미터를 사용한 테스트임을 명시
+     * `@EnumSource`의 대상을 Sentences enum 클래스로 지정 및 전달할 인스턴스 중 THREE_PARAMETERS를 제외
+     */
+    @ParameterizedTest
+    @EnumSource(value = Sentences.class, mode = EnumSource.Mode.EXCLUDE, names = {"THREE_PARAMETERS"})
+    void excludeWordsInSentence(Sentences sentences) {
+        assertEquals(3, wordCounter.countWords(sentences.value()));
+    }
+
+    enum Sentences {
+        JUNIT_IN_ACTION("JUnit in Action"),
+        SOME_PARAMETERS("Check some parameters"),
+        THREE_PARAMETERS("Check three parameters");
+
+        private final String sentence;
+
+        Sentences(String sentence) {
+            this.sentence = sentence;
+        }
+
+        public String value() {
+            return sentence;
+        }
+    }
+}
+
+```
+* `@EnumSource`를 사용하면 파라미터에 열거형(enum)을 사용할 수 있다.
+
+```java
+public class ParameterizedWithCsvSourceTest {
+    private WordCounter wordCounter = new WordCounter();
+
+    /**
+     * `@ParameterizedTest`를 파라미터를 사용한 테스트임을 명시
+     * `@CsvSource`를 사용하여 CSV 문자열을 파라미터로 제공함을 명시
+     * 테스트 메서드 파라미터에 CSV 문자열의 첫 번째 열은 예상 결과이고, 두 번째 열은 문장임을 명시
+     */
+    @ParameterizedTest
+    @CsvSource({"2, Unit testing", "3, JUnit in action", "4, Write solid java code"})
+    void wordsInSentence(int expected, String sentence) {
+        assertEquals(expected, wordCounter.countWords(sentence));
+    }
+}
+```
+* `@CsvSource` 애노테이션을 사용하여 CSV 형식으로 파라미터를 제공할 수도 있다.
+
+```java
+public class ParameterizedWithCsvFileSourceTest {
+    private WordCounter wordCounter = new WordCounter();
+
+    /**
+     * `@ParameterizedTest`를 파라미터를 사용한 테스트임을 명시
+     * `@CsvFileSource` 애노테이션을 사용하여 classpath에 있는 csv 파일을 파라미터의 소스로 사용할 수 있다.
+     */
+    @ParameterizedTest
+    @CsvFileSource(resources = "/word_counter.csv")
+    void wordsInSentence(int expected, String sentence) {
+        assertEquals(expected, wordCounter.countWords(sentence));
+    }
+}
+```
+* `@CsvFileSource` 애노테이션을 사용하여 classpath에 있는 csv 파일을 파라미터의 소스로 사용할 수 있다.
 
 ## 2.9 동적 테스트
+
+
 ## 2.10 Hamcrest 매처 사용하기
 ## 정리
