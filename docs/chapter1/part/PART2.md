@@ -552,7 +552,64 @@ public class ParameterizedWithCsvFileSourceTest {
 * `@CsvFileSource` 애노테이션을 사용하여 classpath에 있는 csv 파일을 파라미터의 소스로 사용할 수 있다.
 
 ## 2.9 동적 테스트
+JUnit 5는 런타임에 테스트를 생성할 수 있는 동적 프로그래밍 모델을 도입했다.
+팩터리 메서드(factory method)를 작성하면 프레임워크가 런타임에 실행할 테스트를 생성한다.
+팩터리 메서드에 `@TestFactory` 애노테이션을 달면 된다.
+`@TestFactory` 메서드는 일반적인 테스트가 아니라 테스트를 생성하는 팩터리다.
+`@TestFactory` 메서드가 반환할 수있는 대상은 다음과 같다.
+* `DynamicNode`: 추상 클래스, DynamicContainer나 DynamicTest가 DynamicNode를 상속하였고, 인스턴스화가 가능한 구체 클래스다
+* `DynamicNode` 객체의 배열
+* `DynamicNode` 객체의 스트림
+* `DynamicNode` 객체의 컬렉션
+* `DynamicNode` 객체의 Iterable
+* `DynamicNode` 객체의 반복자(Iterator)
 
+```java
+public class DynamicTestsTest {
+    private PositiveNumberPredicate predicate = new PositiveNumberPredicate();
+
+    /**
+     * 전체 테스트 시작전에 실행된다.
+     */
+    @BeforeAll
+    static void setUpClass() {
+        System.out.println("@BeforeAll method");
+    }
+
+    /**
+     * 전체 테스트 종료 후에 실행된다.
+     */
+    @AfterAll
+    static void tearDownClass() {
+        System.out.println("@AfterAll method");
+    }
+
+    /**
+     * `@TestFactory` 메서드가 실행되기 전에 실행된다.
+     */
+    @BeforeEach
+    void setUp() {
+        System.out.println("@BeforeEach method");
+    }
+
+    /**
+     * `@TestFactory` 메서드가 실행 후에 실행된다.
+     */
+    @AfterEach
+    void tearDown() {
+        System.out.println("@AfterEach method");
+    }
+
+    @TestFactory
+    Iterator<DynamicTest> positiveNumberPredicateTestCase() {
+        return Arrays.asList(
+            dynamicTest("negative number", () -> assertFalse(predicate.check(-1))),
+            dynamicTest("zero", () -> assertFalse(predicate.check(0))),
+            dynamicTest("positive number", () -> assertTrue(predicate.check(1)))
+        ).iterator();
+    }
+}
+```
 
 ## 2.10 Hamcrest 매처 사용하기
 ## 정리
