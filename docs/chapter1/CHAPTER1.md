@@ -2,3 +2,4 @@
 ## 1부 JUnit
 ### [1장 JUnit 시작하기](part/PART1.md)
 ### [2장 JUnit 핵심 살펴보기](part/PART2.md)
+### [3장 JUnit 아키텍처](part/PART3.md)
