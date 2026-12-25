@@ -4,3 +4,4 @@
 ### [2장 JUnit 핵심 살펴보기](part/PART2.md)
 ### [3장 JUnit 아키텍처](part/PART3.md)
 ### [4장 JUnit 4에서 JUnit 5로 전환하기](part/PART4.md)
+### [5장 소프트웨어 테스트 원칙](part/PART5.md)
